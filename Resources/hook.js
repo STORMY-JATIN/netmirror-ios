@@ -1,4 +1,13 @@
 (function () {
+    // Only run ad/popup guards and player hooks on NetMirror / player origins.
+    // Never interfere with unrelated third-party frames (e.g. login/verification widgets).
+    var h = (location.hostname || "").toLowerCase();
+    var isTarget = (
+        h === "net11.cc" || h.endsWith(".net11.cc") ||
+        h === "net89.cc" || h.endsWith(".net89.cc")
+    );
+    if (!isTarget) return;
+
     if (window.__nmHooked) return;
     window.__nmHooked = true;
 
@@ -208,7 +217,16 @@
         return false;
     }
 
+    // Guard: don't run aggressive DOM/overlay sweeps on challenge/interstitial pages
+    function isChallengePage() {
+        var t = (document.title || "").toLowerCase();
+        if (t.indexOf("just a moment") >= 0 || t.indexOf("verify") >= 0) return true;
+        if (document.querySelector(".cf-turnstile, #challenge-form, #cf-wrapper, iframe[src*='challenges.cloudflare.com']")) return true;
+        return false;
+    }
+
     function sweeper() {
+        if (isChallengePage()) return;
         wipeSdk();
         try {
             var all = document.querySelectorAll("*");
@@ -221,28 +239,6 @@
             }
         } catch (e) {}
     }
-
-    // 8) Script-node guard for non-media third-party script tags
-    var _cre = document.createElement.bind(document);
-    document.createElement = function (t) {
-        var el = _cre(t);
-        if (String(t).toLowerCase() === "script") {
-            try {
-                Object.defineProperty(el, "src", {
-                    set: function (v) {
-                        if (v && !isBad(String(v)) &&
-                            /(?:player|jw|cdn|media|net11|net89|imgcdn|freecdn|cloud|assets)/i.test(String(v))) {
-                            el.setAttribute("src", v);
-                        } else {
-                            try { el.dataset.nmBlocked = "1"; } catch (e2) {}
-                        }
-                    },
-                    get: function () { return el.getAttribute("src") || ""; }
-                });
-            } catch (e3) {}
-        }
-        return el;
-    };
 
     document.addEventListener("DOMContentLoaded", sweeper);
     setTimeout(sweeper, 1500);
