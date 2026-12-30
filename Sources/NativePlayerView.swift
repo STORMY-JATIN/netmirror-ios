@@ -8,6 +8,7 @@ struct StreamRequest: Identifiable, Equatable {
     let title: String
     let referer: String
     let cookieHeader: String
+    let userAgent: String
 }
 
 struct NativePlayerView: UIViewControllerRepresentable {
@@ -19,7 +20,7 @@ struct NativePlayerView: UIViewControllerRepresentable {
             "Origin": AppConfig.playerOrigin,
             "Referer": request.referer.isEmpty ? AppConfig.playerReferer : request.referer,
             "Accept-Language": AppConfig.acceptLanguage,
-            "User-Agent": AppConfig.userAgent,
+            "User-Agent": request.userAgent.isEmpty ? AppConfig.userAgent : request.userAgent,
         ]
         if !request.cookieHeader.isEmpty {
             headers["Cookie"] = request.cookieHeader
@@ -31,6 +32,7 @@ struct NativePlayerView: UIViewControllerRepresentable {
         )
         let item = AVPlayerItem(asset: asset)
         let player = AVPlayer(playerItem: item)
+        player.automaticallyWaitsToMinimizeStalling = true
 
         let controller = AVPlayerViewController()
         controller.player = player

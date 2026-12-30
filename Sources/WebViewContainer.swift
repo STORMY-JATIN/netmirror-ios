@@ -56,6 +56,8 @@ struct WebViewContainer: UIViewRepresentable {
         config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        // Use consistent mobile content mode on iPad so playback matches iPhone behavior
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
@@ -185,12 +187,14 @@ struct WebViewContainer: UIViewRepresentable {
             let title = (body["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
             let referer = (body["referer"] as? String) ?? AppConfig.playerReferer
             let docCookie = (body["cookie"] as? String) ?? ""
+            let userAgent = (body["userAgent"] as? String) ?? ""
 
             presentNativeStream(
                 url: streamURL,
                 title: (title?.isEmpty == false) ? title! : "NetMirror",
                 referer: referer,
                 docCookie: docCookie,
+                userAgent: userAgent,
                 webView: webView
             )
         }
@@ -200,6 +204,7 @@ struct WebViewContainer: UIViewRepresentable {
             title: String,
             referer: String,
             docCookie: String,
+            userAgent: String = "",
             webView: WKWebView
         ) {
             webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
@@ -217,7 +222,8 @@ struct WebViewContainer: UIViewRepresentable {
                         url: url,
                         title: title,
                         referer: referer,
-                        cookieHeader: finalCookie
+                        cookieHeader: finalCookie,
+                        userAgent: userAgent
                     )
                 }
             }

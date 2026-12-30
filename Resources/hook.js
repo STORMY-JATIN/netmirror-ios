@@ -70,6 +70,8 @@
         if (!src || !window.__nmNativePlayerEnabled) return;
         var s = String(src);
         if (!s || s.startsWith("blob:") || s.startsWith("data:")) return;
+        try { s = new URL(s, location.href).href; } catch (e) {}
+        if (!/^https?:\/\//i.test(s)) return;
         if (window.__nmLastSrc === s && (Date.now() - (window.__nmLastTs || 0)) < 2500) return;
         window.__nmLastSrc = s;
         window.__nmLastTs = Date.now();
@@ -79,7 +81,8 @@
                     src: s,
                     referer: location.href,
                     title: document.title || "NetMirror",
-                    cookie: document.cookie || ""
+                    cookie: document.cookie || "",
+                    userAgent: navigator.userAgent || ""
                 });
             }
         } catch (e) {}
